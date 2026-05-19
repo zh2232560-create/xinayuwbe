@@ -1,0 +1,34 @@
+/* xianyu-ai-saas 公共样式 */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body, #app { height: 100%; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+a { text-decoration: none; color: inherit; }
+
+/* 页面容器 */
+.page-container { background: #fff; border-radius: 8px; padding: 24px; }
+.page-header { margin-bottom: 20px; }
+.page-header h2 { font-size: 20px; font-weight: 600; color: #303133; }
+
+/* 统计卡片 */
+.stat-card {
+  background: #fff; border-radius: 8px; padding: 20px;
+  transition: box-shadow .3s; cursor: pointer;
+}
+.stat-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+.stat-card .stat-value { font-size: 28px; font-weight: bold; color: #409eff; }
+.stat-card .stat-label { font-size: 14px; color: #909399; margin-top: 4px; }
+
+/* 搜索栏 */
+.search-bar { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+.search-bar .el-input { width: 200px; }
+
+/* 表格操作列 */
+.table-actions { display: flex; gap: 8px; }
+
+/* 聊天消息 */
+.chat-msg { max-width: 70%; padding: 10px 14px; border-radius: 8px; margin-bottom: 8px; line-height: 1.5; }
+.chat-msg.buyer { background: #f0f0f0; align-self: flex-start; }
+.chat-msg.seller,
+.chat-msg.ai { background: #409eff; color: #fff; align-self: flex-end; }
+
+/* 状态标签 */
+.status-tag { font-size: 12px; }

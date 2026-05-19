@@ -1,0 +1,65 @@
+"""
+初始化 common 模块
+"""
+from .config import (
+    DEBUG,
+    PROJECT_NAME,
+    DATABASE_URL,
+    REDIS_URL,
+    RABBIT_URL,
+    JWT_SECRET_KEY,
+    JWT_ALGORITHM,
+    JWT_EXPIRE_HOURS,
+    GATEWAY_PORT,
+    USER_SERVICE_PORT,
+    SHOP_SERVICE_PORT,
+    PRODUCT_SERVICE_PORT,
+    MESSAGE_SERVICE_PORT,
+    AI_SERVICE_PORT,
+    ORDER_SERVICE_PORT,
+    BILLING_SERVICE_PORT,
+    RISK_SERVICE_PORT,
+    MQ_XIANYU_MESSAGE,
+    PLAN_BASIC,
+    PLAN_PRO,
+    PLAN_ENTERPRISE,
+)
+from .database import Base, init_db, close_db, get_session, async_session_factory
+from .redis_client import RedisClient
+from .mq_client import MQClient
+from .auth import create_access_token, decode_token, get_current_user, require_admin
+
+__all__ = [
+    "DEBUG",
+    "PROJECT_NAME",
+    "DATABASE_URL",
+    "REDIS_URL",
+    "RABBIT_URL",
+    "JWT_SECRET_KEY",
+    "JWT_ALGORITHM",
+    "JWT_EXPIRE_HOURS",
+    "GATEWAY_PORT",
+    "USER_SERVICE_PORT",
+    "SHOP_SERVICE_PORT",
+    "PRODUCT_SERVICE_PORT",
+    "MESSAGE_SERVICE_PORT",
+    "AI_SERVICE_PORT",
+    "ORDER_SERVICE_PORT",
+    "BILLING_SERVICE_PORT",
+    "RISK_SERVICE_PORT",
+    "MQ_XIANYU_MESSAGE",
+    "PLAN_BASIC",
+    "PLAN_PRO",
+    "PLAN_ENTERPRISE",
+    "Base",
+    "init_db",
+    "close_db",
+    "get_session",
+    "async_session_factory",
+    "RedisClient",
+    "MQClient",
+    "create_access_token",
+    "decode_token",
+    "get_current_user",
+    "require_admin",
+]
