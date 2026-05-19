@@ -1,0 +1,36 @@
+id: test-agent
+name: TestAgent
+description: 测试生成 Agent — 创建单元测试、接口测试、E2E 测试用例
+version: 2.0.0
+
+copilot:
+  model: gpt-4
+  context_files:
+    - .github/copilot-instructions.md
+    - .github/agents/shared-context.json
+    - .github/agents/planner-agent/output/task-list.json
+    - .github/agents/architect-agent/output/api-design.md
+  instructions_file: copilot-instructions.md
+
+triggers:
+  - type: chain
+    source: dev-agent
+    condition: shared-context.dev.status == "completed"
+  - type: manual
+    description: 在 VS Code 中打开此文件，输入 "@workspace 执行 TestAgent"
+
+inputs:
+  - name: task_list
+    path: .github/agents/planner-agent/output/task-list.json
+  - name: api_design
+    path: .github/agents/architect-agent/output/api-design.md
+  - name: generated_code
+    path: .github/agents/dev-agent/output/generated-code/
+    description: DevAgent 生成的代码变更记录，用于确定哪些文件需要测试
+
+outputs:
+  - name: test_reports
+    path: output/test-reports/
+    description: 测试报告和覆盖率数据
+
+next_agent: review-agent

@@ -1,0 +1,40 @@
+id: architect-agent
+name: ArchitectAgent
+description: 系统架构设计 Agent — 需求分析、架构设计、数据库设计、API 设计
+version: 2.0.0
+
+copilot:
+  model: gpt-4
+  context_files:
+    - .github/copilot-instructions.md
+    - .github/agents/shared-context.json
+  instructions_file: copilot-instructions.md
+
+triggers:
+  - type: manual
+    description: 在 VS Code 中打开此文件，输入 "@workspace 执行 ArchitectAgent"
+  - type: workflow
+    description: GitHub Actions 流水线自动触发
+
+inputs:
+  - name: requirements
+    type: file
+    path: docs/requirements.md
+    description: 需求文档（如不存在则从用户输入获取需求）
+  - name: shared_context
+    type: file
+    path: .github/agents/shared-context.json
+    description: 共享上下文，用于读取/更新状态
+
+outputs:
+  - name: architecture
+    path: output/architecture.md
+    description: 系统架构文档
+  - name: database
+    path: output/database-schema.md
+    description: 数据库设计文档
+  - name: api
+    path: output/api-design.md
+    description: API 设计文档
+
+next_agent: planner-agent

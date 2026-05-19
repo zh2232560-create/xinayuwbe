@@ -1,0 +1,34 @@
+{
+  "project": {
+    "name": "xianyu-ai-saas",
+    "version": "2.0.0",
+    "startTime": "",
+    "description": "闲鱼 AI 客服 + 虚拟商品自动发货 SaaS 系统"
+  },
+  "architect": {
+    "status": "pending",
+    "outputs": [],
+    "summary": ""
+  },
+  "planner": {
+    "status": "pending",
+    "outputs": [],
+    "summary": ""
+  },
+  "dev": {
+    "status": "pending",
+    "generatedFiles": [],
+    "summary": ""
+  },
+  "test": {
+    "status": "pending",
+    "outputs": [],
+    "coverage": {}
+  },
+  "review": {
+    "status": "pending",
+    "passed": false,
+    "score": 0,
+    "report": ""
+  }
+}

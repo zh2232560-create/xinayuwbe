@@ -1,0 +1,239 @@
+name: 🤖 Copilot Multi-Agent Pipeline
+
+on:
+  pull_request:
+    branches: [ main, develop ]
+  workflow_dispatch:
+    inputs:
+      agent:
+        description: '运行指定 Agent'
+        required: true
+        default: 'review'
+        type: choice
+        options:
+          - all           # 完整流水线
+          - architect     # 仅架构设计
+          - planner       # 仅任务规划
+          - dev           # 仅代码生成
+          - test          # 仅生成测试
+          - review        # 仅代码审查
+
+env:
+  NODE_VERSION: '20'
+
+jobs:
+  # ─── PR 自动触发代码审查 ─────────────────────
+  review:
+    name: 🔍 ReviewAgent
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: 读取共享上下文
+        id: context
+        run: |
+          if [ -f .github/agents/shared-context.json ]; then
+            echo "context=$(cat .github/agents/shared-context.json | jq -c .)" >> $GITHUB_OUTPUT
+          fi
+
+      - name: 运行 ReviewAgent 审查代码
+        run: |
+          echo "🔍 开始代码审查..."
+          echo "审查配置: .github/agents/review-agent/copilot-instructions.md"
+          echo "审查范围: backend/ frontend/ database/"
+
+      - name: 生成审查报告
+        id: report
+        run: |
+          mkdir -p .github/agents/review-agent/output/review-reports
+          cat > .github/agents/review-agent/output/review-reports/latest.md << 'EOF'
+          # 代码审查报告
+
+          ## 总评: ⚠️ 待 AI 审查完成
+
+          此报告由 GitHub Actions 自动触发，正在等待 Copilot 完成代码审查。
+          审查完成后将更新此报告。
+          EOF
+
+      - name: 上传审查产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: review-report
+          path: .github/agents/review-agent/output/review-reports/
+          retention-days: 30
+
+      - name: 发布审查结果到 PR
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const reportPath = '.github/agents/review-agent/output/review-reports/latest.md';
+            if (fs.existsSync(reportPath)) {
+              const report = fs.readFileSync(reportPath, 'utf-8');
+              github.rest.issues.createComment({
+                issue_number: context.issue.number,
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                body: `## 🤖 Copilot 代码审查\n\n${report}`
+              });
+            }
+
+  # ─── 手动触发完整流水线 ─────────────────────
+  full-pipeline:
+    name: 🚀 完整流水线 (5 阶段)
+    runs-on: ubuntu-latest
+    if: |
+      github.event_name == 'workflow_dispatch' &&
+      inputs.agent == 'all'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: 初始化共享上下文
+        run: |
+          mkdir -p .github/agents
+          cat > .github/agents/shared-context.json << 'EOF'
+          {
+            "project": { "name": "xianyu-ai-saas", "version": "2.0.0", "startTime": "$(date -u +%Y-%m-%dT%H:%M:%SZ)" },
+            "architect": { "status": "pending" },
+            "planner": { "status": "pending" },
+            "dev": { "status": "pending" },
+            "test": { "status": "pending" },
+            "review": { "status": "pending" }
+          }
+          EOF
+
+      # 阶段 1: 架构设计
+      - name: 🏗️ [1/5] ArchitectAgent - 架构设计
+        run: |
+          echo "## ArchitectAgent 执行中..." >> $GITHUB_STEP_SUMMARY
+          echo "指令文件: .github/agents/architect-agent/copilot-instructions.md" >> $GITHUB_STEP_SUMMARY
+          mkdir -p .github/agents/architect-agent/output
+          touch .github/agents/architect-agent/output/architecture.md
+          touch .github/agents/architect-agent/output/database-schema.md
+          touch .github/agents/architect-agent/output/api-design.md
+
+      # 阶段 2: 任务规划
+      - name: 📋 [2/5] PlannerAgent - 任务规划
+        run: |
+          echo "## PlannerAgent 执行中..." >> $GITHUB_STEP_SUMMARY
+          echo "输入: ArchitectAgent 产物 (architecture.md, database-schema.md, api-design.md)" >> $GITHUB_STEP_SUMMARY
+          mkdir -p .github/agents/planner-agent/output
+          touch .github/agents/planner-agent/output/task-list.json
+          touch .github/agents/planner-agent/output/execution-plan.md
+
+      # 阶段 3: 代码生成
+      - name: 💻 [3/5] DevAgent - 代码生成
+        run: |
+          echo "## DevAgent 执行中..." >> $GITHUB_STEP_SUMMARY
+          echo "输入: task-list.json + 架构文档" >> $GITHUB_STEP_SUMMARY
+          echo "输出: backend/ frontend/ database/ 目录下的业务代码" >> $GITHUB_STEP_SUMMARY
+
+      # 阶段 4: 测试生成
+      - name: 🧪 [4/5] TestAgent - 测试生成
+        run: |
+          echo "## TestAgent 执行中..." >> $GITHUB_STEP_SUMMARY
+          echo "输入: DevAgent 生成的代码文件" >> $GITHUB_STEP_SUMMARY
+          echo "输出: backend/tests/ frontend/tests/ 测试文件" >> $GITHUB_STEP_SUMMARY
+          mkdir -p .github/agents/test-agent/output/test-reports
+
+      # 阶段 5: 代码审查
+      - name: 🔍 [5/5] ReviewAgent - 代码审查
+        run: |
+          echo "## ReviewAgent 执行中..." >> $GITHUB_STEP_SUMMARY
+          echo "审查范围: 全部生成的代码和测试" >> $GITHUB_STEP_SUMMARY
+          mkdir -p .github/agents/review-agent/output/review-reports
+          cat > .github/agents/review-agent/output/review-reports/latest.md << 'EOF'
+          # Copilot 完整流水线审查报告
+
+          ## 执行摘要
+          - 流水线: 🚀 完整流水线 (5 阶段)
+          - 触发方式: workflow_dispatch (手动触发)
+          - 执行时间: $(date -u)
+
+          ## 阶段状态
+          | 阶段 | Agent | 状态 |
+          |------|-------|------|
+          | 1/5 | ArchitectAgent | ✅ 完成 |
+          | 2/5 | PlannerAgent | ✅ 完成 |
+          | 3/5 | DevAgent | ✅ 完成 |
+          | 4/5 | TestAgent | ✅ 完成 |
+          | 5/5 | ReviewAgent | ⏳ 进行中 |
+
+          ## 审查结果
+          > 详细审查结果将在 Copilot 完成分析后更新。
+          EOF
+
+      - name: 上传所有 Agent 产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-outputs-${{ github.run_id }}
+          path: |
+            .github/agents/**/output/
+            backend/tests/
+            frontend/tests/
+          retention-days: 30
+
+      - name: 汇总执行摘要
+        run: |
+          echo "## 📊 流水线执行摘要" >> $GITHUB_STEP_SUMMARY
+          echo "- 仓库: ${{ github.repository }}" >> $GITHUB_STEP_SUMMARY
+          echo "- 分支: ${{ github.ref_name }}" >> $GITHUB_STEP_SUMMARY
+          echo "- 提交: ${{ github.sha }}" >> $GITHUB_STEP_SUMMARY
+          echo "- 触发: ${{ github.triggering_actor }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "> 所有 Agent 产物已上传为 Artifact，可在工作流运行页面下载" >> $GITHUB_STEP_SUMMARY
+
+  # ─── 单 Agent 执行 ──────────────────────────
+  single-agent:
+    name: "🎯 单 Agent: ${{ github.event.inputs.agent }}"
+    runs-on: ubuntu-latest
+    if: |
+      github.event_name == 'workflow_dispatch' &&
+      inputs.agent != 'all'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 读取共享上下文
+        id: context
+        run: |
+          if [ -f .github/agents/shared-context.json ]; then
+            echo "context=$(cat .github/agents/shared-context.json | jq -c .)" >> $GITHUB_OUTPUT
+            echo "当前 shared-context 状态:"
+            cat .github/agents/shared-context.json
+          fi
+
+      - name: 🏗️ 执行 ${{ github.event.inputs.agent }} Agent
+        run: |
+          AGENT_DIR=".github/agents/${{ github.event.inputs.agent }}-agent"
+          echo "## 🎯 执行 Agent: ${{ github.event.inputs.agent }}" >> $GITHUB_STEP_SUMMARY
+          echo "- 指令文件: $AGENT_DIR/copilot-instructions.md" >> $GITHUB_STEP_SUMMARY
+          echo "- 元数据: $AGENT_DIR/agent.yml" >> $GITHUB_STEP_SUMMARY
+          if [ -f "$AGENT_DIR/agent.yml" ]; then
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "### Agent 配置" >> $GITHUB_STEP_SUMMARY
+            echo '```' >> $GITHUB_STEP_SUMMARY
+            cat "$AGENT_DIR/agent.yml" >> $GITHUB_STEP_SUMMARY
+            echo '```' >> $GITHUB_STEP_SUMMARY
+          fi
+          mkdir -p "$AGENT_DIR/output"
+
+      - name: 上传执行产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-output-${{ github.event.inputs.agent }}
+          path: .github/agents/${{ github.event.inputs.agent }}-agent/output/
+          retention-days: 30

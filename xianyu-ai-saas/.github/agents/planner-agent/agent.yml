@@ -1,0 +1,39 @@
+id: planner-agent
+name: PlannerAgent
+description: 任务规划 Agent — 架构拆解、任务拆分、优先级编排、依赖梳理
+version: 2.0.0
+
+copilot:
+  model: gpt-4
+  context_files:
+    - .github/copilot-instructions.md
+    - .github/agents/shared-context.json
+    - .github/agents/architect-agent/output/architecture.md
+    - .github/agents/architect-agent/output/database-schema.md
+    - .github/agents/architect-agent/output/api-design.md
+  instructions_file: copilot-instructions.md
+
+triggers:
+  - type: chain
+    source: architect-agent
+    condition: shared-context.architect.status == "completed"
+  - type: manual
+    description: 在 VS Code 中打开此文件，输入 "@workspace 执行 PlannerAgent"
+
+inputs:
+  - name: architecture
+    path: .github/agents/architect-agent/output/architecture.md
+  - name: database
+    path: .github/agents/architect-agent/output/database-schema.md
+  - name: api
+    path: .github/agents/architect-agent/output/api-design.md
+
+outputs:
+  - name: task_list
+    path: output/task-list.json
+    description: 结构化任务列表（JSON）
+  - name: execution_plan
+    path: output/execution-plan.md
+    description: 分阶段执行计划
+
+next_agent: dev-agent

@@ -1,0 +1,40 @@
+id: review-agent
+name: ReviewAgent
+description: 代码审查 Agent — 代码质量、文档完整性、架构一致性审查
+version: 2.0.0
+
+copilot:
+  model: gpt-4
+  context_files:
+    - .github/copilot-instructions.md
+    - .github/agents/shared-context.json
+    - .github/agents/architect-agent/output/*.md
+    - .github/agents/planner-agent/output/task-list.json
+  instructions_file: copilot-instructions.md
+
+triggers:
+  - type: chain
+    source: test-agent
+    condition: shared-context.test.status == "completed"
+  - type: pr
+    description: PR 提交时自动触发审查
+  - type: manual
+    description: 在 VS Code 中打开此文件，输入 "@workspace 执行 ReviewAgent"
+
+inputs:
+  - name: architecture
+    path: .github/agents/architect-agent/output/
+  - name: task_list
+    path: .github/agents/planner-agent/output/task-list.json
+  - name: all_code
+    description: 项目全部源代码（backend/ frontend/ database/）
+  - name: tests
+    description: TestAgent 生成的测试代码
+
+outputs:
+  - name: review_report
+    path: output/review-reports/latest.md
+    description: 代码审查报告
+
+next_agent: null
+pipeline_end: true

@@ -1,0 +1,36 @@
+id: dev-agent
+name: DevAgent
+description: 代码生成 Agent — 根据任务列表生成后端/前端/数据库业务代码
+version: 2.0.0
+
+copilot:
+  model: gpt-4
+  context_files:
+    - .github/copilot-instructions.md
+    - .github/agents/shared-context.json
+    - .github/agents/planner-agent/output/task-list.json
+    - .github/agents/architect-agent/output/api-design.md
+    - .github/agents/architect-agent/output/database-schema.md
+  instructions_file: copilot-instructions.md
+
+triggers:
+  - type: chain
+    source: planner-agent
+    condition: shared-context.planner.status == "completed"
+  - type: manual
+    description: 在 VS Code 中打开此文件，输入 "@workspace 执行 DevAgent"
+
+inputs:
+  - name: task_list
+    path: .github/agents/planner-agent/output/task-list.json
+  - name: api_design
+    path: .github/agents/architect-agent/output/api-design.md
+  - name: database_schema
+    path: .github/agents/architect-agent/output/database-schema.md
+
+outputs:
+  - name: generated_code
+    path: output/generated-code/
+    description: 生成代码的变更记录
+
+next_agent: test-agent
